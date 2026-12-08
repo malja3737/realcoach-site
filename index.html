@@ -1864,7 +1864,7 @@ function showResult(){
         <button type="button" class="cm" id="cmKakao" onclick="copyKakao()" aria-label="카카오톡 ID 복사하기">
           <i>💬</i><b>카카오톡 ID</b><span data-adm="kakao" id="kakaoIdText">malja2737</span><span class="cm-copy" id="kakaoCopyMsg">눌러서 ID 복사</span>
         </button>
-        <a href="mailto:malja3737@naver.com" class="cm" id="cmMail" onclick="return mailOpen(event,this)">
+        <a href="mailto:malja3737@naver.com" class="cm" id="cmMail">
           <i>✉️</i><b>이메일</b><span data-adm="email">malja3737@naver.com</span>
         </a>
       </div>
@@ -2973,22 +2973,6 @@ function copyKakao(){
   function done(ok){ if(!msg) return; msg.textContent = ok ? '복사됨! 카카오톡에서 검색해 추가하세요' : ('내 ID: '+id); setTimeout(function(){ msg.textContent='눌러서 ID 복사'; },2500); }
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(id).then(function(){done(true);}, function(){done(false);}); }
   else { try{ var t=document.createElement('textarea'); t.value=id; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done(true); }catch(e){ done(false); } }
-}
-/* 이메일 버튼 : 보통 브라우저(크롬·사파리·삼성 인터넷)에서는 예전 그대로 동작한다.
-   카카오톡·인스타그램 같은 앱 안 브라우저는 메일 주소를 웹페이지처럼 열어 오류 화면을 띄운다.
-   - 안드로이드(갤럭시) : 메일 주소 대신 "메일 보내기" 요청(intent)으로 휴대폰 메일 앱을 바로 부른다.
-   - 아이폰 : 화면은 그대로 두고 보이지 않는 틀로 메일 앱을 부른다. */
-function mailOpen(e,a){
-  var ua=navigator.userAgent||'';
-  if(!/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|BAND\/|; wv\)/i.test(ua)) return true;
-  if(e&&e.preventDefault) e.preventDefault();
-  var href=a.getAttribute('href')||'';
-  if(/Android/i.test(ua)){
-    location.href='intent:'+href.replace(/^mailto:/,'')+'#Intent;scheme=mailto;action=android.intent.action.SENDTO;end';
-    return false;
-  }
-  try{ var f=document.createElement('iframe'); f.style.display='none'; f.src=href; document.body.appendChild(f); setTimeout(function(){ if(f.parentNode) f.parentNode.removeChild(f); },3000); }catch(_){}
-  return false;
 }
 </script>
 </body>
