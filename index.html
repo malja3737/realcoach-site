@@ -1864,7 +1864,7 @@ function showResult(){
         <button type="button" class="cm" id="cmKakao" onclick="copyKakao()" aria-label="카카오톡 ID 복사하기">
           <i>💬</i><b>카카오톡 ID</b><span data-adm="kakao" id="kakaoIdText">malja2737</span><span class="cm-copy" id="kakaoCopyMsg">눌러서 ID 복사</span>
         </button>
-        <a href="mailto:malja3737@naver.com" class="cm" id="cmMail">
+        <a href="mailto:malja3737@naver.com" class="cm" id="cmMail" onclick="return mailSafe(event,this)">
           <i>✉️</i><b>이메일</b><span data-adm="email">malja3737@naver.com</span>
         </a>
       </div>
@@ -2973,6 +2973,24 @@ function copyKakao(){
   function done(ok){ if(!msg) return; msg.textContent = ok ? '복사됨! 카카오톡에서 검색해 추가하세요' : ('내 ID: '+id); setTimeout(function(){ msg.textContent='눌러서 ID 복사'; },2500); }
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(id).then(function(){done(true);}, function(){done(false);}); }
   else { try{ var t=document.createElement('textarea'); t.value=id; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done(true); }catch(e){ done(false); } }
+}
+/* 이메일 버튼 : 보통 브라우저에서는 예전 그대로 메일 보내기가 바로 열린다.
+   카카오톡·네이버·인스타 같은 앱 안 브라우저에서는 페이지를 메일 주소로 이동시키면
+   「읽어들이는 중 문제가 발생했습니다」 오류 화면이 뜬다. 그래서 그때만 페이지는 그대로 두고
+   보이지 않는 틀로 메일 앱을 불러 보고, 주소도 복사해 안내한다. */
+function mailSafe(e,a){
+  var ua=navigator.userAgent||'';
+  if(!/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|BAND\/|; wv\)/i.test(ua)) return true;
+  if(e&&e.preventDefault) e.preventDefault();
+  var href=a.getAttribute('href')||'';
+  var addr=href.replace(/^mailto:/,'').split('?')[0];
+  try{ var f=document.createElement('iframe'); f.style.display='none'; f.src=href; document.body.appendChild(f); setTimeout(function(){ if(f.parentNode) f.parentNode.removeChild(f); },3000); }catch(_){}
+  var n=a.querySelector('.cm-mailnote');
+  if(!n){ n=document.createElement('span'); n.className='cm-copy cm-mailnote'; a.appendChild(n); }
+  function show(ok){ n.textContent = ok ? '메일 앱이 안 열리면, 주소가 복사됐으니 메일 앱에 붙여넣어 보내 주세요' : ('메일 앱이 안 열리면 이 주소로 보내 주세요: '+addr); }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(addr).then(function(){show(true);},function(){show(false);}); }
+  else { try{ var t=document.createElement('textarea'); t.value=addr; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); show(true); }catch(_){ show(false); } }
+  return false;
 }
 </script>
 </body>
