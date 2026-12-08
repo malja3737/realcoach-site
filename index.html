@@ -2977,19 +2977,18 @@ function copyKakao(){
 /* 이메일 버튼 : 보통 브라우저에서는 예전 그대로 메일 보내기가 바로 열린다.
    카카오톡·네이버·인스타 같은 앱 안 브라우저에서는 페이지를 메일 주소로 이동시키면
    「읽어들이는 중 문제가 발생했습니다」 오류 화면이 뜬다. 그래서 그때만 페이지는 그대로 두고
-   보이지 않는 틀로 메일 앱을 불러 보고, 주소도 복사해 안내한다. */
+   휴대폰의 메일 앱을 직접 불러 준다(주소 복사 안내는 하지 않는다). */
 function mailSafe(e,a){
   var ua=navigator.userAgent||'';
   if(!/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|BAND\/|; wv\)/i.test(ua)) return true;
   if(e&&e.preventDefault) e.preventDefault();
   var href=a.getAttribute('href')||'';
-  var addr=href.replace(/^mailto:/,'').split('?')[0];
+  /* 카카오톡 : 카카오톡이 직접 휴대폰의 메일 앱으로 넘겨 준다 */
+  if(/KAKAOTALK/i.test(ua)){ location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(href); return false; }
+  /* 그 밖의 안드로이드 앱(네이버·인스타 등) : 휴대폰에 "메일 보내기"를 직접 요청한다 */
+  if(/Android/i.test(ua)){ location.href='intent:'+href.replace(/^mailto:/,'')+'#Intent;scheme=mailto;action=android.intent.action.SENDTO;end'; return false; }
+  /* 아이폰 앱 안 브라우저 : 화면은 그대로 두고 메일 앱을 부른다 */
   try{ var f=document.createElement('iframe'); f.style.display='none'; f.src=href; document.body.appendChild(f); setTimeout(function(){ if(f.parentNode) f.parentNode.removeChild(f); },3000); }catch(_){}
-  var n=a.querySelector('.cm-mailnote');
-  if(!n){ n=document.createElement('span'); n.className='cm-copy cm-mailnote'; a.appendChild(n); }
-  function show(ok){ n.textContent = ok ? '메일 앱이 안 열리면, 주소가 복사됐으니 메일 앱에 붙여넣어 보내 주세요' : ('메일 앱이 안 열리면 이 주소로 보내 주세요: '+addr); }
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(addr).then(function(){show(true);},function(){show(false);}); }
-  else { try{ var t=document.createElement('textarea'); t.value=addr; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); show(true); }catch(_){ show(false); } }
   return false;
 }
 </script>
