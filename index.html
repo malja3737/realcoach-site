@@ -1868,9 +1868,9 @@ function showResult(){
         <button type="button" class="cm" id="cmKakao" onclick="copyKakao()" aria-label="카카오톡 ID 복사하기">
           <i>💬</i><b>카카오톡 ID</b><span data-adm="kakao" id="kakaoIdText">malja2737</span><span class="cm-copy" id="kakaoCopyMsg">눌러서 ID 복사</span>
         </button>
-        <button type="button" class="cm" id="cmMail" onclick="copyEmail()" aria-label="이메일 주소 복사하기">
-          <i>✉️</i><b>이메일</b><span data-adm="email" id="emailText">malja3737@naver.com</span><span class="cm-copy" id="emailCopyMsg">눌러서 주소 복사</span>
-        </button>
+        <a href="mailto:malja3737@naver.com" class="cm" id="cmMail" onclick="return mailClick(event)">
+          <i>✉️</i><b>이메일</b><span data-adm="email" id="emailText">malja3737@naver.com</span><span class="cm-copy" id="emailCopyMsg" style="display:none">눌러서 주소 복사</span>
+        </a>
         <a href="#inquiry" class="cm cm-wide go-inq" id="cmForm" data-type="insurance">
           <i>✍️</i><b>홈페이지에서 바로 문의 남기기</b><span>메일 앱 없이, 성함과 연락처만 남기시면 연락드려요</span>
         </a>
@@ -3002,7 +3002,19 @@ function copyKakao(){
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(id).then(function(){done(true);}, function(){done(false);}); }
   else { try{ var t=document.createElement('textarea'); t.value=id; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done(true); }catch(e){ done(false); } }
 }
-/* 이메일 주소 클릭 복사 : 휴대폰 앱 안 브라우저에서는 메일 앱이 안 열리므로 주소를 복사해 드린다 */
+/* 이메일 카드 : 보통 브라우저에서는 예전처럼 메일 앱이 바로 열린다.
+   카카오톡·네이버·인스타 같은 앱 안 브라우저에서는 메일 앱이 안 열리고 오류 화면이 뜨므로,
+   그때만 메일 앱 대신 주소를 복사해 드린다. */
+function isInApp(){
+  return /KAKAOTALK|NAVER\(inapp|NAVER|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|Daum|everytimeApp|BAND\/|Whale\/.*inapp|; wv\)/i.test(navigator.userAgent||'');
+}
+(function(){ if(isInApp()){ var m=document.getElementById('emailCopyMsg'); if(m) m.style.display=""; } })();
+function mailClick(e){
+  if(!isInApp()) return true;
+  if(e&&e.preventDefault) e.preventDefault();
+  copyEmail();
+  return false;
+}
 function copyEmail(){
   var el=document.getElementById('emailText'), msg=document.getElementById('emailCopyMsg');
   var v=el?el.textContent.trim():'';
