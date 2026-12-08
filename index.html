@@ -665,6 +665,9 @@
   .inq-ok.show{display:block;}
   .inq-ok b{display:block;font-family:'Pretendard Variable','Pretendard','Noto Sans KR',sans-serif;font-size:19px;color:var(--plum);margin-bottom:8px;font-weight:800;}
   .inq-ok span{font-size:14.5px;color:var(--muted);line-height:1.6;}
+  .inq-ok.fail{background:#FFF4E5;border-color:#F3C58A;}
+  .inq-ok.fail b{color:#9A5B13;}
+  .inq-submit:disabled{opacity:.65;cursor:wait;transform:none;}
   @media(max-width:700px){.inq-grid{grid-template-columns:1fr;}
     .inq-card{padding:32px 22px;border-radius:20px;}
     .inq-tab{padding:12px 8px;font-size:15px;}}
@@ -690,6 +693,7 @@
   .cm b{display:block;font-size:15px;margin-bottom:3px;font-weight:600;}
   .cm span{font-size:13px;color:rgba(255,255,255,.85);word-break:break-all;}
   button.cm{width:100%;cursor:pointer;font-family:inherit;}
+  .cm.cm-wide{grid-column:1/-1;display:block;text-decoration:none;}
   .cm .cm-copy{display:block;font-size:11.5px;color:var(--pink);margin-top:7px;font-weight:600;}
 
   /* ===== FOOTER ===== */
@@ -1831,9 +1835,9 @@ function showResult(){
         </label>
         <button type="submit" class="inq-submit" id="inqBtn">문의 보내기 →</button>
       </form>
-      <div class="inq-ok" id="inqOk">
-        <b>문의가 접수되었습니다</b>
-        <span>메일 앱이 열리면 전송 버튼까지 눌러주세요. (텔레그램 알림 설정 시 관리자에게 즉시 전달됩니다)<br>
+      <div class="inq-ok" id="inqOk" role="status" aria-live="polite">
+        <b id="inqOkTitle">문의가 접수되었습니다</b>
+        <span><span id="inqOkMsg">남겨 주신 내용이 센터장에게 바로 전달되었어요. 확인하는 대로 연락드릴게요.</span><br>
         빠른 상담을 원하시면 <a href="tel:010-4848-2230" style="color:#5E4B7B;font-weight:700">010-4848-2230</a>으로 연락 주세요.</span>
       </div>
     </div>
@@ -1864,8 +1868,11 @@ function showResult(){
         <button type="button" class="cm" id="cmKakao" onclick="copyKakao()" aria-label="카카오톡 ID 복사하기">
           <i>💬</i><b>카카오톡 ID</b><span data-adm="kakao" id="kakaoIdText">malja2737</span><span class="cm-copy" id="kakaoCopyMsg">눌러서 ID 복사</span>
         </button>
-        <a href="mailto:malja3737@naver.com" class="cm" id="cmMail">
-          <i>✉️</i><b>이메일</b><span data-adm="email">malja3737@naver.com</span>
+        <button type="button" class="cm" id="cmMail" onclick="copyEmail()" aria-label="이메일 주소 복사하기">
+          <i>✉️</i><b>이메일</b><span data-adm="email" id="emailText">malja3737@naver.com</span><span class="cm-copy" id="emailCopyMsg">눌러서 주소 복사</span>
+        </button>
+        <a href="#inquiry" class="cm cm-wide go-inq" id="cmForm" data-type="insurance">
+          <i>✍️</i><b>홈페이지에서 바로 문의 남기기</b><span>메일 앱 없이, 성함과 연락처만 남기시면 연락드려요</span>
         </a>
       </div>
     </div>
@@ -2207,15 +2214,36 @@ function showResult(){
     lines.push('■ 문의 내용');
     lines.push(d.get('msg')||'-');
     var bodyTxt=lines.join('\n');
-    okEl.classList.add('show');
-    function _openMail(){ setTimeout(function(){ location.href='mailto:'+(window.__EMAIL||'malja3737@naver.com')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(bodyTxt); },300); }
-    /* 문의 알림 — 서버(/api/notify)가 텔레그램으로 보냅니다.
-       봇 토큰은 버셀 안에만 있고 이 파일에는 들어 있지 않습니다.
-       알림이 되든 안 되든 메일 앱은 열어 드립니다. */
+    /* 문의 접수 — 서버(/api/notify)가 텔레그램으로 센터장에게 바로 보냅니다.
+       예전에는 손님 휴대폰의 메일 앱을 열었는데, 카카오톡·네이버·인스타 안에서
+       홈페이지를 연 손님은 메일 앱이 열리지 않아 「읽어들이는 중 문제가 발생했습니다」
+       오류 화면이 떴습니다. 이제 메일 앱을 열지 않고 홈페이지 안에서 접수를 끝냅니다.
+       봇 토큰은 버셀 안에만 있고 이 파일에는 들어 있지 않습니다. */
+    var btn=document.getElementById('inqBtn');
+    var okTitle=document.getElementById('inqOkTitle'), okMsg=document.getElementById('inqOkMsg');
+    var btnTxt=btn?btn.textContent:'';
+    if(btn){btn.disabled=true;btn.textContent='보내는 중…';}
+    okEl.classList.remove('show','fail');
+    function done(ok){
+      if(btn){btn.disabled=false;btn.textContent=btnTxt;}
+      if(ok){
+        okEl.classList.remove('fail');
+        okTitle.textContent='문의가 접수되었습니다';
+        okMsg.textContent='남겨 주신 내용이 센터장에게 바로 전달되었어요. 확인하는 대로 연락드릴게요.';
+        formEl.reset();
+      }else{
+        okEl.classList.add('fail');
+        okTitle.textContent='문의가 전달되지 않았어요';
+        okMsg.textContent='잠시 후 다시 [문의 보내기]를 눌러 주세요. 적어 주신 내용은 그대로 남아 있어요. 계속 안 되면 전화나 문자로 연락 주세요.';
+      }
+      okEl.classList.add('show');
+      try{okEl.scrollIntoView({behavior:'smooth',block:'center'});}catch(_){}
+    }
     fetch('/api/notify',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({text:bodyTxt}),keepalive:true
-    }).then(_openMail,_openMail);
+      body:JSON.stringify({text:bodyTxt})
+    }).then(function(r){return r.json().catch(function(){return {ok:false};});})
+      .then(function(j){done(!!(j&&j.ok));},function(){done(false);});
   });
 })();
 
@@ -2235,13 +2263,13 @@ function showResult(){
 (function(){
   var methods=document.getElementById('contactMethods');
   var title=document.getElementById('cmTitle');
-  var mail=document.getElementById('cmMail');
+  var formCard=document.getElementById('cmForm');
   if(!methods) return;
   document.querySelectorAll('.contact-open').forEach(function(b){
     b.addEventListener('click',function(){
       var kind=b.getAttribute('data-kind')||'';
       title.textContent=kind+' 문의 — 아래 방법으로 편하게 연락 주세요';
-      if(mail){mail.href='mailto:'+(window.__EMAIL||'malja3737@naver.com')+'?subject='+encodeURIComponent('['+kind+' 문의] ');}
+      if(formCard){formCard.setAttribute('data-type',kind==='리쿠르팅'?'recruit':'insurance');}
       methods.hidden=false;
       methods.scrollIntoView({behavior:'smooth',block:'center'});
     });
@@ -2973,6 +3001,14 @@ function copyKakao(){
   function done(ok){ if(!msg) return; msg.textContent = ok ? '복사됨! 카카오톡에서 검색해 추가하세요' : ('내 ID: '+id); setTimeout(function(){ msg.textContent='눌러서 ID 복사'; },2500); }
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(id).then(function(){done(true);}, function(){done(false);}); }
   else { try{ var t=document.createElement('textarea'); t.value=id; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done(true); }catch(e){ done(false); } }
+}
+/* 이메일 주소 클릭 복사 : 휴대폰 앱 안 브라우저에서는 메일 앱이 안 열리므로 주소를 복사해 드린다 */
+function copyEmail(){
+  var el=document.getElementById('emailText'), msg=document.getElementById('emailCopyMsg');
+  var v=el?el.textContent.trim():'';
+  function done(ok){ if(!msg) return; msg.textContent = ok ? '복사됨! 메일 앱에 붙여넣어 보내 주세요' : ('주소: '+v); setTimeout(function(){ msg.textContent='눌러서 주소 복사'; },2500); }
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(v).then(function(){done(true);}, function(){done(false);}); }
+  else { try{ var t=document.createElement('textarea'); t.value=v; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done(true); }catch(e){ done(false); } }
 }
 </script>
 </body>
